@@ -165,11 +165,26 @@ const BudgetComponents = {
             'chart-budget-categories',
             sortedCategories.map(([category]) => category),
             sortedCategories.map(([, amount]) => amount),
-            { plugins: { legend: { display: true, position: 'right', labels: { color: '#94a3b8' } } } }
+            {
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'right',
+                        labels: { color: '#94a3b8' },
+                        onClick: (_event, legendItem, legend) => {
+                            const chart = legend.chart;
+                            chart.toggleDataVisibility(legendItem.index);
+                            chart.update();
+                            this.updateCategoryTotal(chart, sortedCategories);
+                        }
+                    }
+                }
+            }
         );
 
         const pieChart = ChartComponents.charts.get('chart-budget-categories');
         if (pieChart) {
+            this.updateCategoryTotal(pieChart, sortedCategories);
             pieChart.options.onClick = (_event, elements) => {
                 if (!elements.length) return;
                 this.selectedCategory = sortedCategories[elements[0].index][0];
@@ -180,6 +195,12 @@ const BudgetComponents = {
 
         this.renderExpenseList();
         document.getElementById('budget-category-clear').classList.toggle('d-none', !this.selectedCategory);
+    },
+
+    updateCategoryTotal(chart, categories) {
+        const total = categories.reduce((sum, [, amount], index) =>
+            sum + (chart.getDataVisibility(index) ? amount : 0), 0);
+        document.getElementById('budget-category-total').textContent = `Shown total: ${this.formatMoney(total)}`;
     },
 
     toggleSort(field) {
