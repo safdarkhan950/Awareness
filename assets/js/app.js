@@ -157,11 +157,9 @@ function updateDividendTabVisibility() {
     if (tabButton) {
         tabButton.classList.toggle('d-none', !dividendConfigured);
     }
-    if (panel) {
-        panel.classList.toggle('d-none', !dividendConfigured);
-    }
-
     if (!dividendConfigured) {
+        if (panel) panel.classList.add('d-none');
+
         const chart = ChartComponents?.charts?.get('chart-dividend-monthly');
         if (chart) {
             chart.destroy();
