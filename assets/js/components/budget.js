@@ -200,7 +200,7 @@ const BudgetComponents = {
     updateCategoryTotal(chart, categories) {
         const total = categories.reduce((sum, [, amount], index) =>
             sum + (chart.getDataVisibility(index) ? amount : 0), 0);
-        document.getElementById('budget-category-total').textContent = `Shown total: ${this.formatMoney(total)}`;
+        document.getElementById('budget-category-total').textContent = this.formatMoney(total);
     },
 
     toggleSort(field) {
