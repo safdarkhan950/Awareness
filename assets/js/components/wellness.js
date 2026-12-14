@@ -1,10 +1,12 @@
 const WellnessComponents = {
-    weightRange: 30,
+    weightRange: 7,
     sourceRows: [],
 
     init() {
         this.render([]);
-        document.getElementById('wellness-weight-range').addEventListener('change', event => {
+        const weightRangeSelect = document.getElementById('wellness-weight-range');
+        this.weightRange = weightRangeSelect.value === 'all' ? null : Number(weightRangeSelect.value);
+        weightRangeSelect.addEventListener('change', event => {
             this.weightRange = event.target.value === 'all' ? null : Number(event.target.value);
             this.render(this.sourceRows);
         });
