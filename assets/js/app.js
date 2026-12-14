@@ -9,7 +9,8 @@ window.appConfig = {
     "budget_sheet_name": "",
     "investment_sheet_name": "",
     "dividend_schd_sheet_name": "",
-    "dividend_spyi_sheet_name": ""
+    "dividend_spyi_sheet_name": "",
+    "dividend_gpiq_sheet_name": ""
 };
 
 window.getCurrencyCode = function() {
@@ -108,15 +109,11 @@ async function fetchAllSpreadsheetTabs() {
         { key: 'investment', spreadsheetId: window.appConfig.awareness_id, sheetName: window.appConfig.investment_sheet_name }
     ];
 
-    const dividendConfigured = Boolean(
-        window.appConfig.dividend_id
-        && window.appConfig.dividend_schd_sheet_name
-        && window.appConfig.dividend_spyi_sheet_name
-    );
-    const dividendTargets = dividendConfigured ? [
+    const dividendTargets = [
         { key: 'dividend_schd', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_schd_sheet_name },
-        { key: 'dividend_spyi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_spyi_sheet_name }
-    ] : [];
+        { key: 'dividend_spyi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_spyi_sheet_name },
+        { key: 'dividend_gpiq', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_gpiq_sheet_name }
+    ].filter(target => target.spreadsheetId && target.sheetName);
 
     const targets = [...awarenessTargets, ...dividendTargets];
     const missingAwarenessTarget = awarenessTargets.find(target => !target.spreadsheetId || !target.sheetName);
@@ -266,7 +263,10 @@ document.addEventListener("DOMContentLoaded", () => {
     
     if (cachedRules) {
         /* Parse local raw string variables into the active configuration layer */
-        window.appConfig = JSON.parse(cachedRules);
+        window.appConfig = {
+            ...window.appConfig,
+            ...JSON.parse(cachedRules)
+        };
         
         /* Render normalized configuration inside the administration editor window */
         if (jsonTextArea) {
@@ -368,7 +368,8 @@ function saveAppConfiguration() {
             "budget_sheet_name": parsedJsonObj.budget_sheet_name || "",
             "investment_sheet_name": parsedJsonObj.investment_sheet_name || "",
             "dividend_schd_sheet_name": parsedJsonObj.dividend_schd_sheet_name || "",
-            "dividend_spyi_sheet_name": parsedJsonObj.dividend_spyi_sheet_name || ""
+            "dividend_spyi_sheet_name": parsedJsonObj.dividend_spyi_sheet_name || "",
+            "dividend_gpiq_sheet_name": parsedJsonObj.dividend_gpiq_sheet_name || ""
         };
 
         /* Commit validated dictionary parameters down to persistent local records */

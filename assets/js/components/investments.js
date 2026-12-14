@@ -50,7 +50,7 @@ const InvestmentsComponents = {
             const brokerageEntries = [1, 2].map(index => {
                 const rawHeader = String(headers[index] || '').trim();
                 const value = this.parseAmount(row[index]);
-                const fallbackName = index === 1 ? 'Brokerage 1' : 'Brokerage 2';
+                const fallbackName = index === 1 ? 'Brokerage 1' : 'HDI Stock';
                 return {
                     name: rawHeader || (value !== 0 ? fallbackName : ''),
                     value
@@ -66,7 +66,7 @@ const InvestmentsComponents = {
             }).filter(item => item.name || item.value !== 0);
 
             const schd = this.parseAmount(row[1]);
-            const spyi = this.parseAmount(row[2]);
+            const hdiStock = this.parseAmount(row[2]);
             const rothIra = this.parseAmount(row[3]);
             const roth401k = this.parseAmount(row[4]);
             const employerMatch = this.parseAmount(row[5]);
@@ -79,7 +79,7 @@ const InvestmentsComponents = {
                 brokerage: brokerageEntries,
                 retirement: retirementEntries,
                 schd,
-                spyi,
+                hdiStock,
                 rothIra,
                 roth401k,
                 employerMatch,
@@ -104,7 +104,7 @@ const InvestmentsComponents = {
     },
 
     taxableTotal(record) {
-        return (record.brokerage || []).reduce((sum, item) => sum + (item.value || 0), 0) || record.schd + record.spyi;
+        return (record.brokerage || []).reduce((sum, item) => sum + (item.value || 0), 0) || record.schd + record.hdiStock;
     },
 
     retirementTotal(record) {
@@ -206,7 +206,7 @@ const InvestmentsComponents = {
 
     projectTaxable(latest, years) {
         const nonGrowing = latest.schd;
-        const growing = latest.spyi;
+        const growing = latest.hdiStock;
         return nonGrowing + growing * Math.pow(1.05, years);
     },
 
@@ -257,7 +257,7 @@ const InvestmentsComponents = {
                 const growingRetirement = latest.rothIra + latest.roth401k + latest.employerMatch;
                 projection = pension + growingRetirement * Math.pow(1.05, year - 1 + completedFraction);
             } else {
-                projection = latest.schd + latest.spyi * Math.pow(1.05, year - 1 + completedFraction);
+                projection = latest.schd + latest.hdiStock * Math.pow(1.05, year - 1 + completedFraction);
             }
             labels.push(`Year ${year}`);
             values.push(projection);
