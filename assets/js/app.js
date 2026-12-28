@@ -11,7 +11,7 @@ window.appConfig = {
     "dividend_schd_sheet_name": "",
     "dividend_spyi_sheet_name": "",
     "dividend_gpiq_sheet_name": "",
-    "dividend_aipi_sheet_name": ""
+    "dividend_iwmi_sheet_name": ""
 };
 
 window.getCurrencyCode = function() {
@@ -114,7 +114,7 @@ async function fetchAllSpreadsheetTabs() {
         { key: 'dividend_schd', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_schd_sheet_name },
         { key: 'dividend_spyi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_spyi_sheet_name },
         { key: 'dividend_gpiq', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_gpiq_sheet_name },
-        { key: 'dividend_aipi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_aipi_sheet_name }
+        { key: 'dividend_iwmi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_iwmi_sheet_name }
     ].filter(target => target.spreadsheetId && target.sheetName);
 
     const targets = [...awarenessTargets, ...dividendTargets];
@@ -372,7 +372,7 @@ function saveAppConfiguration() {
             "dividend_schd_sheet_name": parsedJsonObj.dividend_schd_sheet_name || "",
             "dividend_spyi_sheet_name": parsedJsonObj.dividend_spyi_sheet_name || "",
             "dividend_gpiq_sheet_name": parsedJsonObj.dividend_gpiq_sheet_name || "",
-            "dividend_aipi_sheet_name": parsedJsonObj.dividend_aipi_sheet_name || ""
+            "dividend_iwmi_sheet_name": parsedJsonObj.dividend_iwmi_sheet_name || ""
         };
 
         /* Commit validated dictionary parameters down to persistent local records */

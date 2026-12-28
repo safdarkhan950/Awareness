@@ -14,7 +14,7 @@ const DividendsComponents = {
                 SCHD: this.normalizeTicker(event.detail.dividend_schd || [], 'SCHD'),
                 SPYI: this.normalizeTicker(event.detail.dividend_spyi || [], 'SPYI'),
                 GPIQ: this.normalizeTicker(event.detail.dividend_gpiq || [], 'GPIQ'),
-                AIPI: this.normalizeTicker(event.detail.dividend_aipi || [], 'AIPI')
+                IWMI: this.normalizeTicker(event.detail.dividend_iwmi || [], 'IWMI')
             };
             this.render(this.tickers);
         });
@@ -105,7 +105,7 @@ const DividendsComponents = {
         }
 
         this.tickers = tickers;
-        const knownTickers = ['SCHD', 'SPYI', 'GPIQ', 'AIPI'].map(key => tickers[key]).filter(Boolean);
+        const knownTickers = ['SCHD', 'SPYI', 'GPIQ', 'IWMI'].map(key => tickers[key]).filter(Boolean);
         const yearly = knownTickers.reduce((sum, ticker) => sum + ticker.yearlyDividend, 0);
         const monthly = knownTickers.reduce((sum, ticker) => sum + ticker.monthlyDividend, 0);
 
@@ -142,11 +142,11 @@ const DividendsComponents = {
         }
 
         const payouts = new Map();
-        ['SCHD', 'SPYI', 'GPIQ', 'AIPI'].forEach(tickerName => {
+        ['SCHD', 'SPYI', 'GPIQ', 'IWMI'].forEach(tickerName => {
             (this.tickers[tickerName]?.transactions || []).forEach(transaction => {
                 if (transaction.type.toLowerCase() !== 'dividend') return;
                 const key = `${transaction.date.getUTCFullYear()}-${String(transaction.date.getUTCMonth() + 1).padStart(2, '0')}`;
-                if (!payouts.has(key)) payouts.set(key, { date: transaction.date, SCHD: [], SPYI: [], GPIQ: [], AIPI: [] });
+                if (!payouts.has(key)) payouts.set(key, { date: transaction.date, SCHD: [], SPYI: [], GPIQ: [], IWMI: [] });
                 payouts.get(key)[tickerName].push(transaction.cashTransacted);
             });
         });
@@ -159,18 +159,18 @@ const DividendsComponents = {
         );
         const maxPayoutCount = Math.max(
             1,
-            ...periods.flatMap(period => [period.SCHD.length, period.SPYI.length, period.GPIQ.length, period.AIPI.length])
+            ...periods.flatMap(period => [period.SCHD.length, period.SPYI.length, period.GPIQ.length, period.IWMI.length])
         );
         const tickerColors = {
             SCHD: ['#38bdf8', '#7dd3fc', '#0ea5e9', '#0369a1'],
             SPYI: ['#22c55e', '#86efac', '#16a34a', '#15803d'],
             GPIQ: ['#f59e0b', '#fcd34d', '#d97706', '#b45309'],
-            AIPI: ['#c084fc', '#d8b4fe', '#a855f7', '#7e22ce']
+            IWMI: ['#c084fc', '#d8b4fe', '#a855f7', '#7e22ce']
         };
         const datasets = [];
 
         for (let index = 0; index < maxPayoutCount; index += 1) {
-            ['SCHD', 'SPYI', 'GPIQ', 'AIPI'].forEach(tickerName => {
+            ['SCHD', 'SPYI', 'GPIQ', 'IWMI'].forEach(tickerName => {
                 datasets.push({
                     label: tickerName,
                     stack: 'dividend-payouts',
@@ -214,11 +214,11 @@ const DividendsComponents = {
 
     renderYearPayoutChart() {
         const payouts = new Map();
-        ['SCHD', 'SPYI', 'GPIQ', 'AIPI'].forEach(tickerName => {
+        ['SCHD', 'SPYI', 'GPIQ', 'IWMI'].forEach(tickerName => {
             (this.tickers[tickerName]?.transactions || []).forEach(transaction => {
                 if (transaction.type.toLowerCase() !== 'dividend') return;
                 const year = transaction.date.getUTCFullYear();
-                if (!payouts.has(year)) payouts.set(year, { year, SCHD: 0, SPYI: 0, GPIQ: 0, AIPI: 0 });
+                if (!payouts.has(year)) payouts.set(year, { year, SCHD: 0, SPYI: 0, GPIQ: 0, IWMI: 0 });
                 payouts.get(year)[tickerName] += transaction.cashTransacted;
             });
         });
@@ -231,7 +231,7 @@ const DividendsComponents = {
                 { label: 'SCHD', stack: 'dividend-payouts', data: periods.map(period => period.SCHD), backgroundColor: '#38bdf8', borderColor: '#0b0f19', borderWidth: 1 },
                 { label: 'SPYI', stack: 'dividend-payouts', data: periods.map(period => period.SPYI), backgroundColor: '#22c55e', borderColor: '#0b0f19', borderWidth: 1 },
                 { label: 'GPIQ', stack: 'dividend-payouts', data: periods.map(period => period.GPIQ), backgroundColor: '#f59e0b', borderColor: '#0b0f19', borderWidth: 1 },
-                { label: 'AIPI', stack: 'dividend-payouts', data: periods.map(period => period.AIPI), backgroundColor: '#c084fc', borderColor: '#0b0f19', borderWidth: 1 }
+                { label: 'IWMI', stack: 'dividend-payouts', data: periods.map(period => period.IWMI), backgroundColor: '#c084fc', borderColor: '#0b0f19', borderWidth: 1 }
             ],
             {
                 plugins: { legend: { display: true, labels: { color: '#94a3b8' } } },
