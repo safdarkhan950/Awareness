@@ -412,7 +412,11 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
             console.error('AI summary copy failed:', error);
             showDataStatus(`Unable to copy the AI summary. ${error.message}`, 'error');
-            copySummaryButton.innerHTML = copySummaryButtonLabel;
+            copySummaryButton.textContent = 'Copy failed';
+            copySummaryResetTimeout = window.setTimeout(() => {
+                copySummaryButton.innerHTML = copySummaryButtonLabel;
+                copySummaryResetTimeout = null;
+            }, 2000);
         } finally {
             copySummaryButton.disabled = false;
         }
