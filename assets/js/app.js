@@ -148,6 +148,104 @@ function hasDividendConfiguration() {
     return Boolean(window.appConfig?.dividend_id && String(window.appConfig.dividend_id).trim());
 }
 
+async function fetchAiSummaryData() {
+    const targets = [
+        { key: 'wellness', spreadsheetId: window.appConfig.awareness_id, sheetName: window.appConfig.wellness_sheet_name },
+        { key: 'budget', spreadsheetId: window.appConfig.awareness_id, sheetName: window.appConfig.budget_sheet_name }
+    ];
+
+    if (hasDividendConfiguration()) {
+        targets.push(
+            ...[
+                { key: 'dividend_schd', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_schd_sheet_name },
+                { key: 'dividend_spyi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_spyi_sheet_name },
+                { key: 'dividend_gpiq', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_gpiq_sheet_name },
+                { key: 'dividend_iwmi', spreadsheetId: window.appConfig.dividend_id, sheetName: window.appConfig.dividend_iwmi_sheet_name }
+            ].filter(target => target.spreadsheetId && target.sheetName)
+        );
+    }
+
+    const missingTarget = targets.slice(0, 2).find(target => !target.spreadsheetId || !target.sheetName);
+    if (missingTarget) {
+        throw new Error('Complete the Wellness and Budget spreadsheet settings in Config before copying a summary.');
+    }
+    if (!googleAccessToken) {
+        throw new Error('Authorize with Google before copying a summary.');
+    }
+
+    const results = await Promise.all(targets.map(fetchSheetTab));
+    return Object.fromEntries(results.map(result => [result.key, result.rows]));
+}
+
+function formatAiSummary(data) {
+    const now = new Date();
+    const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const today = `${year}-${String(month + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(now);
+    const currentMonth = date =>
+        date.getUTCFullYear() === year
+        && date.getUTCMonth() === month
+        && date <= todayUtc;
+    const markdownText = value => String(value).replace(/([\\`*_{}\[\]()#+.!|>~-])/g, '\\$1').replace(/\r?\n/g, ' ');
+    const money = value => window.formatCurrencyValue(value, window.getCurrencyCode());
+
+    const wellnessRows = WellnessComponents.sanitizeRows(data.wellness || []);
+    const monthWellnessRows = wellnessRows.filter(row => currentMonth(row.date));
+    const loggedDietRows = monthWellnessRows.filter(row => row.diet === 'Y' || row.diet === 'N');
+    const dietYes = loggedDietRows.filter(row => row.diet === 'Y').length;
+    const dietNo = loggedDietRows.filter(row => row.diet === 'N').length;
+    const monday = new Date(todayUtc);
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    const gymWeekToDate = wellnessRows.filter(row =>
+        row.gym === 'Y' && row.date >= monday && row.date <= todayUtc
+    ).length;
+    const gymMonthToDate = monthWellnessRows.filter(row => row.gym === 'Y').length;
+
+    const budgetRows = BudgetComponents.sanitizeRows(data.budget || []).filter(row => currentMonth(row.date));
+    const totalIncome = budgetRows.reduce((sum, row) => sum + (row.income || 0), 0);
+    const totalExpenses = budgetRows.reduce((sum, row) => sum + (row.expense || 0), 0);
+    const expensesByCategory = new Map();
+    budgetRows.filter(row => row.expense !== null).forEach(row => {
+        expensesByCategory.set(row.category, (expensesByCategory.get(row.category) || 0) + row.expense);
+    });
+    const categoryLines = [...expensesByCategory.entries()]
+        .sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
+        .map(([category, amount]) => `- ${markdownText(category)}: ${money(amount)}`);
+
+    const sections = [
+        `## 1. Date\n${today} (${weekday})`,
+        `## 2. Diet\n- Y days: ${dietYes}\n- N days: ${dietNo}\n- Total days logged this month: ${loggedDietRows.length}`,
+        `## 3. Gym\n- Y days this week to date (Monday-Sunday): ${gymWeekToDate}\n- Y days this month to date: ${gymMonthToDate}`,
+        `## 4. Budget\n- Month-to-date Total Income: ${money(totalIncome)}\n- Month-to-date Total Expenses: ${money(totalExpenses)}\n- Net Cash Flow: ${money(totalIncome - totalExpenses)}\n- Month-to-date expenses by category:\n${categoryLines.length ? categoryLines.join('\n') : '- None'}`
+    ];
+
+    if (hasDividendConfiguration()) {
+        const tickerRows = {
+            SCHD: data.dividend_schd || [],
+            SPYI: data.dividend_spyi || [],
+            GPIQ: data.dividend_gpiq || [],
+            IWMI: data.dividend_iwmi || []
+        };
+        const heldTickers = Object.entries(tickerRows)
+            .map(([symbol, rows]) => DividendsComponents.normalizeTicker(rows, symbol))
+            .filter(ticker => ticker.sharesOwned > 0);
+        const portfolioValue = heldTickers.reduce((sum, ticker) => sum + ticker.marketValue, 0);
+        const annualIncome = heldTickers.reduce((sum, ticker) => sum + ticker.yearlyDividend, 0);
+        const monthlyIncome = heldTickers.reduce((sum, ticker) => sum + ticker.monthlyDividend, 0);
+        const tickerLines = heldTickers.map(ticker =>
+            `- **${markdownText(ticker.ticker)}** — ${ticker.sharesOwned.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares | Current value: ${money(ticker.marketValue)} | Annual dividend: ${money(ticker.yearlyDividend)} | Monthly dividend: ${money(ticker.monthlyDividend)} | Yield: ${DividendsComponents.formatPercent(ticker.personalYield)}`
+        );
+
+        sections.push(
+            `## 5. Investments\n- Total Portfolio Value: ${money(portfolioValue)}\n- Projected Monthly Dividend Income: ${money(monthlyIncome)}\n- Projected Annual Dividend Income: ${money(annualIncome)}\n- Held tickers:\n${tickerLines.length ? tickerLines.join('\n') : '- None'}`
+        );
+    }
+
+    return sections.join('\n\n');
+}
+
 function updateDividendTabVisibility() {
     const dividendConfigured = hasDividendConfiguration();
     const tabButton = document.getElementById('tab-dividends');
@@ -291,6 +389,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const loginButton = document.getElementById('btn-login');
     loginButton.addEventListener('click', authorizeGoogle);
+
+    const copySummaryButton = document.getElementById('btn-copy-summary');
+    let copySummaryResetTimeout = null;
+    const copySummaryButtonLabel = copySummaryButton.innerHTML;
+    copySummaryButton.addEventListener('click', async () => {
+        if (copySummaryResetTimeout !== null) {
+            window.clearTimeout(copySummaryResetTimeout);
+            copySummaryResetTimeout = null;
+        }
+
+        copySummaryButton.disabled = true;
+        copySummaryButton.textContent = 'Preparing...';
+        try {
+            const summaryData = await fetchAiSummaryData();
+            await navigator.clipboard.writeText(formatAiSummary(summaryData));
+            copySummaryButton.textContent = 'Copied!';
+            copySummaryResetTimeout = window.setTimeout(() => {
+                copySummaryButton.innerHTML = copySummaryButtonLabel;
+                copySummaryResetTimeout = null;
+            }, 2000);
+        } catch (error) {
+            console.error('AI summary copy failed:', error);
+            showDataStatus(`Unable to copy the AI summary. ${error.message}`, 'error');
+            copySummaryButton.innerHTML = copySummaryButtonLabel;
+        } finally {
+            copySummaryButton.disabled = false;
+        }
+    });
 
     /* Tab components own their rendering and subscribe to shared data lifecycle. */
     if (typeof WellnessComponents !== 'undefined') {
