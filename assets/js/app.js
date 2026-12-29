@@ -235,7 +235,7 @@ function formatAiSummary(data) {
         const annualIncome = heldTickers.reduce((sum, ticker) => sum + ticker.yearlyDividend, 0);
         const monthlyIncome = heldTickers.reduce((sum, ticker) => sum + ticker.monthlyDividend, 0);
         const tickerLines = heldTickers.map(ticker =>
-            `- **${markdownText(ticker.ticker)}** — ${ticker.sharesOwned.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares | Current value: ${money(ticker.marketValue)} | Annual dividend: ${money(ticker.yearlyDividend)} | Monthly dividend: ${money(ticker.monthlyDividend)} | Yield: ${DividendsComponents.formatPercent(ticker.personalYield)}`
+            `- **${markdownText(ticker.ticker)}** — Live price: ${money(ticker.livePrice)} | Shares: ${ticker.sharesOwned.toLocaleString(undefined, { maximumFractionDigits: 4 })} | Current value: ${money(ticker.marketValue)} | Annual dividend: ${money(ticker.yearlyDividend)} | Monthly dividend: ${money(ticker.monthlyDividend)} | Dividend reinvested: ${money(ticker.reinvested)} | Personal yield: ${DividendsComponents.formatPercent(ticker.personalYield)} | Dollar growth: ${money(ticker.dollarGrowth)} | Percentage growth: ${DividendsComponents.formatPercent(ticker.percentageGrowth)} | Average cost/share: ${money(ticker.averageCost)}`
         );
 
         sections.push(
